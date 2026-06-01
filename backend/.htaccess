@@ -1,0 +1,41 @@
+# ============================================================
+# .htaccess for DreamTower Backend (Go/Gin via Reverse Proxy)
+# ============================================================
+#
+# NOTE: Go applications run as standalone HTTP servers and do NOT
+# need Apache to serve them directly. This .htaccess is only
+# relevant if Apache is used as a REVERSE PROXY in front of the
+# Go server (e.g., on shared hosting or cPanel environments).
+#
+# Recommended setup: Apache → reverse proxy → Go app on port 8080
+# ============================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Allow direct access to existing files and directories (static assets)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Proxy all /api/* requests to the Go backend
+    RewriteRule ^api/(.*)$ http://127.0.0.1:8080/api/$1 [P,L]
+
+    # Proxy health check
+    RewriteRule ^health$ http://127.0.0.1:8080/health [P,L]
+</IfModule>
+
+# Enable mod_proxy for reverse proxying (requires Apache mod_proxy)
+<IfModule mod_proxy.c>
+    ProxyPreserveHost On
+    ProxyRequests Off
+</IfModule>
+
+# Security: prevent access to sensitive files
+<FilesMatch "\.(env|go|mod|sum|json|yaml|yml|log)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Disable directory listing
+Options -Indexes
